@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentinelleCI — Prototype Interactif</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#0F6E56;--green-l:#E1F5EE;--green-m:#1D9E75;
+  --amber:#BA7517;--amber-l:#FAEEDA;--amber-m:#EF9F27;
+  --red:#993C1D;--red-l:#FAECE7;
+  --teal-dark:#085041;
+  --ok:#3B6D11;--ok-l:#EAF3DE;
+  --gray:#5F5E5A;--gray-l:#F1EFE8;--gray-ll:#FAFAF7;
+  --border:#E2E0D8;
+  --text:#1A1A18;--text2:#6B6A66;--text3:#9B9A96;
+  --white:#FFFFFF;
+  --r:10px;--r-sm:6px;--r-lg:14px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--gray-ll);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,h4{font-family:'Sora',sans-serif}
+
+/* ── HEADER ── */
+.topbar{background:var(--green);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;color:#fff}
+.logo-mark{width:32px;height:32px;background:rgba(255,255,255,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:700;font-size:14px;color:#fff;border:1px solid rgba(255,255,255,.25)}
+.logo-text{font-family:'Sora',sans-serif;font-weight:600;font-size:16px;letter-spacing:.3px}
+.logo-sub{font-size:10px;opacity:.65;margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:11px;color:#fff}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.user-btn{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;border:none;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;font-size:13px}
+
+/* ── MAIN LAYOUT ── */
+.shell{display:flex;flex:1;overflow:hidden;height:calc(100vh - 56px)}
+
+/* ── SIDEBAR ── */
+.sidebar{width:220px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-section{padding:16px 12px 8px;font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r-sm);margin:1px 8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;border:none;background:none;width:calc(100% - 16px);text-align:left}
+.nav-item:hover{background:var(--gray-l);color:var(--text)}
+.nav-item.active{background:var(--green-l);color:var(--green)}
+.nav-item .nav-icon{width:28px;height:28px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:var(--gray-l)}
+.nav-item.active .nav-icon{background:rgba(15,110,86,.15)}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:600;padding:2px 6px;border-radius:20px;font-family:'Sora',sans-serif}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+.chain-status{background:var(--green-l);border-radius:var(--r-sm);padding:10px 12px}
+.chain-status p{font-size:10px;color:var(--green);font-weight:500;margin-bottom:3px}
+.chain-hash{font-size:9px;color:var(--text3);font-family:monospace;word-break:break-all}
+
+/* ── CONTENT AREA ── */
+.content{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column}
+.view.active{display:flex}
+
+/* ══ MOBILE SIMULATOR ══ */
+#view-mobile{align-items:center;justify-content:flex-start;padding:24px;flex-direction:row;gap:28px;align-items:flex-start}
+.phone-wrap{flex-shrink:0}
+.phone-desc{flex:1;max-width:340px}
+.phone-desc h2{font-size:20px;font-weight:600;margin-bottom:8px;color:var(--text)}
+.phone-desc p{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+.feature-list{list-style:none}
+.feature-list li{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.5}
+.feature-list li::before{content:'→';color:var(--green);font-weight:600;flex-shrink:0;margin-top:1px}
+.tryit{background:var(--green);color:#fff;border:none;padding:10px 18px;border-radius:var(--r-sm);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px}
+
+.phone{width:300px;background:#fff;border-radius:40px;border:2px solid #1A1A18;overflow:hidden;box-shadow:8px 8px 0 #1A1A18;position:relative}
+.phone-notch{background:#1A1A18;height:28px;display:flex;align-items:center;justify-content:center;gap:8px}
+.notch-cam{width:8px;height:8px;border-radius:50%;background:#333}
+.notch-mic{width:36px;height:5px;border-radius:3px;background:#333}
+.phone-status{background:var(--green);padding:8px 16px;display:flex;justify-content:space-between;align-items:center}
+.phone-status .app-name{color:#fff;font-family:'Sora',sans-serif;font-weight:600;font-size:14px}
+.phone-status .time{color:rgba(255,255,255,.7);font-size:11px}
+.phone-body{height:580px;overflow:hidden;position:relative;background:var(--gray-ll)}
+
+/* Phone screens */
+.pscreen{position:absolute;inset:0;transition:transform .3s ease,opacity .3s ease;background:var(--gray-ll)}
+.pscreen.hidden{transform:translateX(100%);opacity:0;pointer-events:none}
+.pscreen.slide-left{transform:translateX(-100%);opacity:0;pointer-events:none}
+
+/* Home screen */
+.p-hero{background:var(--green);padding:16px;color:#fff}
+.p-hero-sub{font-size:10px;opacity:.7;margin-bottom:3px}
+.p-hero-title{font-size:18px;font-weight:600;font-family:'Sora',sans-serif}
+.p-hero-count{margin-top:10px;background:rgba(255,255,255,.12);border-radius:var(--r-sm);padding:8px 12px;display:flex;justify-content:space-between}
+.p-hero-count span{font-size:10px;opacity:.8}
+.p-hero-count strong{font-size:16px;font-family:'Sora',sans-serif}
+.p-fab{margin:-18px 16px 0;background:var(--amber-m);color:#412402;border:none;width:calc(100% - 32px);padding:14px;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;font-family:'Sora',sans-serif;text-align:center;box-shadow:0 3px 0 #BA7517;position:relative;z-index:2}
+.p-fab:active{transform:translateY(2px);box-shadow:0 1px 0 #BA7517}
+.p-section-title{padding:12px 14px 6px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-weight:500}
+.p-report-item{margin:0 10px 6px;background:#fff;border-radius:var(--r-sm);border:1px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.p-report-item:active{background:var(--gray-l)}
+.p-ri-icon{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.p-ri-body{flex:1;min-width:0}
+.p-ri-body h4{font-size:13px;font-weight:500;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-ri-body p{font-size:10px;color:var(--text3)}
+.p-pill{padding:2px 7px;border-radius:20px;font-size:10px;font-weight:500;font-family:'Sora',sans-serif;white-space:nowrap}
+.pill-r{background:var(--red-l);color:var(--red)}
+.pill-a{background:var(--amber-l);color:var(--amber)}
+.pill-g{background:var(--green-l);color:var(--green)}
+.pill-ok{background:var(--ok-l);color:var(--ok)}
+.p-tabs{display:flex;background:#fff;border-top:1px solid var(--border)}
+.p-tab{flex:1;padding:8px 4px;text-align:center;font-size:9px;color:var(--text3);cursor:pointer;border-top:2px solid transparent}
+.p-tab.active{color:var(--green);border-top-color:var(--green)}
+.p-tab-icon{font-size:16px;display:block;margin-bottom:2px}
+
+/* Form screen */
+.p-form-header{background:var(--green);padding:12px 14px;display:flex;align-items:center;gap:10px;color:#fff}
+.p-back{background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:var(--r-sm);cursor:pointer;font-size:14px}
+.p-form-header h3{font-family:'Sora',sans-serif;font-size:14px;font-weight:600}
+.p-form-body{padding:14px;overflow-y:auto;height:calc(100% - 48px)}
+.p-form-step{font-size:10px;color:var(--text3);margin-bottom:12px;text-align:center}
+.p-step-bar{display:flex;gap:4px;margin-bottom:16px}
+.p-step-bar span{flex:1;height:3px;border-radius:2px;background:var(--border)}
+.p-step-bar span.done{background:var(--green)}
+.p-label{font-size:11px;font-weight:500;color:var(--text2);margin-bottom:6px;display:block}
+.p-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.p-type-btn{border:1.5px solid var(--border);border-radius:var(--r-sm);padding:10px 6px;text-align:center;cursor:pointer;background:#fff;transition:all .15s}
+.p-type-btn.selected{border-color:var(--green);background:var(--green-l)}
+.p-type-btn .ticon{font-size:20px;display:block;margin-bottom:4px}
+.p-type-btn .tlabel{font-size:10px;color:var(--text2);font-weight:500}
+.p-type-btn.selected .tlabel{color:var(--green)}
+.p-photo-zone{border:1.5px dashed var(--border);border-radius:var(--r-sm);height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;cursor:pointer;margin-bottom:12px;transition:all .15s}
+.p-photo-zone:hover,.p-photo-zone.has-photo{border-color:var(--green);background:var(--green-l)}
+.p-photo-zone .pz-icon{font-size:22px}
+.p-photo-zone .pz-text{font-size:10px;color:var(--text3);margin-top:4px}
+.p-input{width:100%;border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 10px;font-size:12px;font-family:'DM Sans',sans-serif;resize:none;outline:none;transition:border .15s}
+.p-input:focus{border-color:var(--green)}
+.p-priority-row{display:flex;gap:6px;margin-bottom:14px}
+.p-pri-btn{flex:1;padding:7px 4px;border-radius:var(--r-sm);border:1.5px solid var(--border);font-size:10px;font-weight:500;cursor:pointer;background:#fff;text-align:center;transition:all .15s}
+.p-pri-btn.selected-r{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.p-pri-btn.selected-a{border-color:var(--amber);background:var(--amber-l);color:var(--amber)}
+.p-pri-btn.selected-g{border-color:var(--ok);background:var(--ok-l);color:var(--ok)}
+.p-gps-box{background:var(--green-l);border-radius:var(--r-sm);padding:8px 10px;margin-bottom:14px;display:flex;align-items:center;gap:8px;font-size:10px;color:var(--green);font-weight:500}
+.p-submit-btn{width:100%;background:var(--green);color:#fff;border:none;padding:13px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;box-shadow:0 3px 0 var(--teal-dark)}
+.p-submit-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--teal-dark)}
+.p-quartier-select{width:100%;border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 10px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;background:#fff;margin-bottom:12px;color:var(--text)}
+
+/* Success screen */
+.p-success{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;height:100%}
+.success-anim{width:64px;height:64px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:16px;animation:scaleIn .4s ease}
+@keyframes scaleIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.p-success h3{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;font-family:'Sora',sans-serif}
+.p-success p{font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+.chain-proof{background:var(--gray-l);border-radius:var(--r-sm);padding:10px 12px;width:100%;text-align:left;margin-bottom:16px}
+.chain-proof .cp-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+.chain-proof .cp-hash{font-size:9px;font-family:monospace;color:var(--green);word-break:break-all}
+.p-home-btn{background:var(--green);color:#fff;border:none;padding:10px 20px;border-radius:var(--r-sm);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+/* ══ DASHBOARD ══ */
+#view-dash{padding:24px;gap:20px}
+.dash-toprow{display:flex;justify-content:space-between;align-items:center}
+.dash-toprow h2{font-size:20px;font-weight:600}
+.dash-toprow p{font-size:12px;color:var(--text2);margin-top:2px}
+.dash-actions{display:flex;gap:8px}
+.btn-outline{border:1px solid var(--border);background:#fff;padding:7px 14px;border-radius:var(--r-sm);font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .15s}
+.btn-outline:hover{border-color:var(--green);color:var(--green)}
+.btn-solid{background:var(--green);color:#fff;border:none;padding:7px 14px;border-radius:var(--r-sm);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.kpi-label{font-size:11px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.kpi-value{font-size:28px;font-weight:700;font-family:'Sora',sans-serif;line-height:1;margin-bottom:4px}
+.kpi-delta{font-size:11px;color:var(--text3)}
+.kpi-bar{height:3px;border-radius:2px;background:var(--gray-l);margin-top:10px;overflow:hidden}
+.kpi-bar-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.dash-grid{display:grid;grid-template-columns:1fr 360px;gap:16px;min-height:0}
+.panel{background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.panel-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.panel-header h3{font-size:14px;font-weight:600}
+.panel-body{padding:0}
+.filter-tabs{display:flex;gap:2px;background:var(--gray-l);border-radius:var(--r-sm);padding:3px}
+.ftab{padding:5px 12px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;color:var(--text2);border:none;background:none;font-family:'DM Sans',sans-serif;transition:all .15s}
+.ftab.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--gray-ll)}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border:none}
+tr:hover td{background:var(--gray-ll)}
+.td-id{font-family:monospace;color:var(--text3);font-size:11px}
+.td-type{display:flex;align-items:center;gap:6px;font-weight:500}
+.type-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-select{border:1px solid var(--border);border-radius:var(--r-sm);padding:4px 8px;font-size:11px;font-family:'DM Sans',sans-serif;background:#fff;cursor:pointer;outline:none;color:var(--text)}
+.td-agent{display:flex;align-items:center;gap:6px}
+.agent-av{width:22px;height:22px;border-radius:50%;background:var(--green-l);color:var(--green);font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif}
+.td-hash{font-family:monospace;font-size:10px;color:var(--text3)}
+.side-panel-content{padding:16px}
+.cat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cat-name{width:70px;font-size:11px;color:var(--text2);flex-shrink:0}
+.cat-track{flex:1;background:var(--gray-l);border-radius:4px;height:8px;overflow:hidden}
+.cat-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.cat-count{font-size:11px;font-weight:500;color:var(--text);min-width:24px;text-align:right}
+.perf-box{background:var(--green-l);border-radius:var(--r-sm);padding:14px;text-align:center;margin-top:14px}
+.perf-pct{font-size:32px;font-weight:700;font-family:'Sora',sans-serif;color:var(--green)}
+.perf-label{font-size:11px;color:var(--green-m);margin-top:2px}
+.blockchain-panel{margin-top:16px;background:var(--gray-ll);border-radius:var(--r-sm);padding:12px}
+.bc-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;color:var(--text2)}
+.bc-row:last-child{margin:0}
+.bc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:80px;padding:0 4px}
+.cbar{flex:1;border-radius:3px 3px 0 0;min-height:4px;transition:height .5s ease;position:relative;cursor:pointer}
+.cbar:hover::after{content:attr(data-val);position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--text2);white-space:nowrap;font-family:monospace}
+.chart-labels{display:flex;gap:4px;padding:4px 4px 0;font-size:9px;color:var(--text3);text-align:center}
+.chart-labels span{flex:1}
+
+/* ══ MAP ══ */
+#view-map{flex-direction:row;overflow:hidden}
+.map-sidebar{width:280px;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.map-sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+.map-sidebar-header h2{font-size:16px;font-weight:600;margin-bottom:4px}
+.map-filters-row{display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.mf-btn{padding:4px 10px;border-radius:20px;font-size:11px;border:1px solid var(--border);background:#fff;cursor:pointer;color:var(--text2);transition:all .15s;font-family:'DM Sans',sans-serif}
+.mf-btn.active{background:var(--green-l);border-color:var(--green-m);color:var(--green);font-weight:500}
+.map-report-list{overflow-y:auto;flex:1}
+.map-ri{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.map-ri:hover,.map-ri.selected{background:var(--green-l)}
+.map-ri-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.map-ri-title{font-size:12px;font-weight:500}
+.map-ri-loc{font-size:10px;color:var(--text3)}
+.map-area{flex:1;position:relative;overflow:hidden;background:#D4EDD8}
+
+/* SVG Map */
+.map-svg{width:100%;height:100%}
+.road{stroke:#fff;fill:none}
+.road-main{stroke-width:10}
+.road-sec{stroke-width:5}
+.map-zone-label{font-size:11px;fill:#0F6E56;font-family:'DM Sans',sans-serif;opacity:.6}
+
+/* Map pins */
+.map-pin{cursor:pointer;transition:transform .2s}
+.map-pin:hover{transform:scale(1.15)}
+.map-pin.selected .pin-outer{filter:drop-shadow(0 2px 8px rgba(0,0,0,.3))}
+.pin-tooltip{display:none;position:absolute;background:#fff;border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 12px;font-size:11px;z-index:10;min-width:160px;box-shadow:0 4px 16px rgba(0,0,0,.1);pointer-events:none}
+.pin-tooltip.visible{display:block}
+.map-legend{position:absolute;bottom:16px;right:16px;background:#fff;border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 14px}
+.leg-item{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2);margin-bottom:5px}
+.leg-item:last-child{margin:0}
+.leg-dot{width:10px;height:10px;border-radius:50%}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1A1A18;color:#fff;padding:10px 20px;border-radius:var(--r);font-size:13px;opacity:0;transition:all .3s;z-index:100;pointer-events:none;display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">SC</div>
+    <div>
+      <div class="logo-text">SentinelleCI</div>
+      <div class="logo-sub">Prototype Interactif 2026</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span>Blockchain active · <span id="block-count">284</span> blocs</span>
+    </div>
+    <button class="user-btn" title="Agent Koné">KA</button>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">Interfaces</div>
+    <button class="nav-item active" onclick="switchView('mobile',this)">
+      <div class="nav-icon">📱</div> App Mobile Citoyenne
+    </button>
+    <button class="nav-item" onclick="switchView('dash',this)">
+      <div class="nav-icon">📊</div> Tableau de Bord <span class="nav-badge" id="badge-count">3</span>
+    </button>
+    <button class="nav-item" onclick="switchView('map',this)">
+      <div class="nav-icon">🗺️</div> Carte Publique
+    </button>
+    <div class="sidebar-section" style="margin-top:8px">Informations</div>
+    <button class="nav-item" style="font-size:12px;color:var(--text3)" onclick="alert('Commune de Yopougon\n47 agents actifs\nZones couvertes: 12 quartiers')">
+      <div class="nav-icon">🏛️</div> Yopougon
+    </button>
+    <button class="nav-item" style="font-size:12px;color:var(--text3)">
+      <div class="nav-icon">📋</div> Rapports
+    </button>
+    <div class="sidebar-footer">
+      <div class="chain-status">
+        <p>🔗 Blockchain CI-Node</p>
+        <div class="chain-hash" id="sidebar-hash">0x4a7f2c...b9d1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ══ MOBILE VIEW ══ -->
+    <div id="view-mobile" class="view active">
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch">
+            <div class="notch-cam"></div>
+            <div class="notch-mic"></div>
+          </div>
+          <div class="phone-status">
+            <span class="app-name">SentinelleCI</span>
+            <span class="time">09:41</span>
+          </div>
+          <div class="phone-body">
+
+            <!-- HOME SCREEN -->
+            <div class="pscreen" id="ps-home">
+              <div class="p-hero">
+                <div class="p-hero-sub">Commune de Yopougon</div>
+                <div class="p-hero-title">Bonjour, Citoyen ✊</div>
+                <div class="p-hero-count">
+                  <div><div>Total</div><strong id="ph-total">0</strong></div>
+                  <div><div>En cours</div><strong id="ph-inprogress">0</strong></div>
+                  <div><div>Résolus</div><strong id="ph-resolved">0</strong></div>
+                </div>
+              </div>
+              <button class="p-fab" onclick="showPScreen('form')">+ Signaler un problème</button>
+              <div class="p-section-title">Signalements récents</div>
+              <div id="p-report-list"></div>
+              <div class="p-tabs">
+                <div class="p-tab active"><span class="p-tab-icon">🏠</span>Accueil</div>
+                <div class="p-tab" onclick="showPScreen('form')"><span class="p-tab-icon">➕</span>Signaler</div>
+                <div class="p-tab" onclick="switchView('map',document.querySelector('.nav-item:nth-child(3)'))"><span class="p-tab-icon">🗺️</span>Carte</div>
+                <div class="p-tab"><span class="p-tab-icon">👤</span>Profil</div>
+              </div>
+            </div>
+
+            <!-- FORM SCREEN -->
+            <div class="pscreen hidden" id="ps-form">
+              <div class="p-form-header">
+                <button class="p-back" onclick="showPScreen('home')">←</button>
+                <h3>Nouveau signalement</h3>
+              </div>
+              <div class="p-form-body">
+                <div class="p-form-step">Étape 1 / 3 — Classification</div>
+                <div class="p-step-bar"><span class="done"></span><span></span><span></span></div>
+                <label class="p-label">Type de problème</label>
+                <div class="p-type-grid" id="type-grid">
+                  <div class="p-type-btn selected" data-type="Éclairage" onclick="selectType(this)"><span class="ticon">💡</span><span class="tlabel">Éclairage</span></div>
+                  <div class="p-type-btn" data-type="Voirie" onclick="selectType(this)"><span class="ticon">🛣️</span><span class="tlabel">Voirie</span></div>
+                  <div class="p-type-btn" data-type="Eau" onclick="selectType(this)"><span class="ticon">💧</span><span class="tlabel">Eau</span></div>
+                  <div class="p-type-btn" data-type="École" onclick="selectType(this)"><span class="ticon">🏫</span><span class="tlabel">École</span></div>
+                  <div class="p-type-btn" data-type="Caniveau" onclick="selectType(this)"><span class="ticon">🌊</span><span class="tlabel">Caniveau</span></div>
+                  <div class="p-type-btn" data-type="Autre" onclick="selectType(this)"><span class="ticon">⚠️</span><span class="tlabel">Autre</span></div>
+                </div>
+                <label class="p-label">Quartier</label>
+                <select class="p-quartier-select" id="form-quartier">
+                  <option>Niangon</option><option>Sagbé</option><option>Marché Central</option>
+                  <option>Sicogi</option><option>Wassakara</option><option>Doukouré</option>
+                  <option>Selmer</option><option>SOGEFIHA</option>
+                </select>
+                <label class="p-label">Description</label>
+                <textarea class="p-input" id="form-desc" rows="3" placeholder="Décrivez le problème en détail..."></textarea>
+                <div style="margin-bottom:12px"></div>
+                <label class="p-label">Niveau d'urgence</label>
+                <div class="p-priority-row" id="priority-row">
+                  <div class="p-pri-btn" data-pri="Urgent" onclick="selectPri(this,'r')">🔴 Urgent</div>
+                  <div class="p-pri-btn selected-a" data-pri="Modéré" onclick="selectPri(this,'a')">🟡 Modéré</div>
+                  <div class="p-pri-btn" data-pri="Faible" onclick="selectPri(this,'g')">🟢 Faible</div>
+                </div>
+                <div class="p-photo-zone" id="photo-zone" onclick="simulatePhoto()">
+                  <span class="pz-icon">📷</span>
+                  <span class="pz-text" id="photo-text">Prendre une photo</span>
+                </div>
+                <div class="p-gps-box">
+                  📍 <span>GPS détecté · Yopougon (<span id="gps-coords">5.35°N 4.07°W</span>)</span>
+                </div>
+                <button class="p-submit-btn" onclick="submitReport()">🔗 Enregistrer sur blockchain</button>
+                <div style="text-align:center;font-size:9px;color:var(--text3);margin-top:8px;padding-bottom:8px">Immuable · Horodaté · Public</div>
+              </div>
+            </div>
+
+            <!-- SUCCESS SCREEN -->
+            <div class="pscreen hidden" id="ps-success">
+              <div class="p-success">
+                <div class="success-anim">✅</div>
+                <h3>Signalement enregistré !</h3>
+                <p>Votre signalement a été gravé sur la blockchain.<br>La commune sera notifiée dans les 24h.</p>
+                <div class="chain-proof">
+                  <div class="cp-label">Preuve blockchain</div>
+                  <div class="cp-hash" id="success-hash">0x...</div>
+                </div>
+                <div style="font-size:10px;color:var(--text3);margin-bottom:14px">Référence : <strong id="success-ref">#S000</strong></div>
+                <button class="p-home-btn" onclick="showPScreen('home')">← Retour à l'accueil</button>
+              </div>
+            </div>
+
+          </div><!-- phone-body -->
+        </div><!-- phone -->
+      </div>
+
+      <div class="phone-desc">
+        <h2>Application Mobile Citoyenne</h2>
+        <p>Interface mobile permettant à tout citoyen de signaler un problème d'infrastructure publique depuis son téléphone. Le signalement est immédiatement enregistré sur blockchain.</p>
+        <ul class="feature-list">
+          <li>Sélection du type de problème (6 catégories)</li>
+          <li>Photo et description libre du problème</li>
+          <li>Localisation GPS automatique + choix du quartier</li>
+          <li>Niveau d'urgence défini par le citoyen</li>
+          <li>Enregistrement blockchain avec preuve cryptographique</li>
+          <li>Suivi du statut en temps réel depuis l'app</li>
+        </ul>
+        <button class="tryit" onclick="showPScreen('form')">→ Essayer le formulaire</button>
+        <div style="margin-top:14px;padding:12px;background:var(--amber-l);border-radius:var(--r-sm);font-size:11px;color:var(--amber);border-left:3px solid var(--amber-m)">
+          <strong>Prototype fonctionnel :</strong> Remplissez le formulaire et soumettez — le signalement apparaîtra dans le tableau de bord et sur la carte.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DASHBOARD VIEW ══ -->
+    <div id="view-dash" class="view">
+      <div class="dash-toprow">
+        <div>
+          <h2>Tableau de Bord Communal</h2>
+          <p>Mairie de Yopougon · Mise à jour en temps réel</p>
+        </div>
+        <div class="dash-actions">
+          <button class="btn-outline" onclick="exportCSV()">⬇ Exporter CSV</button>
+          <button class="btn-solid" onclick="switchView('mobile',document.querySelector('.nav-item'))">+ Nouveau signalement</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">Total signalements</div>
+          <div class="kpi-value" id="kpi-total" style="color:var(--text)">0</div>
+          <div class="kpi-delta" id="kpi-total-d">—</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-total-bar" style="width:100%;background:var(--green-m)"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">En attente / Urgents</div>
+          <div class="kpi-value" id="kpi-pending" style="color:var(--red)">0</div>
+          <div class="kpi-delta" id="kpi-pending-d">—</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-pending-bar" style="width:0%;background:var(--red)"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Résolus ce mois</div>
+          <div class="kpi-value" id="kpi-resolved" style="color:var(--ok)">0</div>
+          <div class="kpi-delta" id="kpi-resolved-d">—</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-resolved-bar" style="width:0%;background:var(--ok)"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Taux de résolution</div>
+          <div class="kpi-value" id="kpi-rate" style="color:var(--green)">0%</div>
+          <div class="kpi-delta" id="kpi-rate-d">—</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-rate-bar" style="width:0%;background:var(--green)"></div></div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Signalements</h3>
+            <div class="filter-tabs">
+              <button class="ftab active" onclick="filterTable('all',this)">Tous</button>
+              <button class="ftab" onclick="filterTable('Urgent',this)">Urgents</button>
+              <button class="ftab" onclick="filterTable('En attente',this)">En attente</button>
+              <button class="ftab" onclick="filterTable('En cours',this)">En cours</button>
+              <button class="ftab" onclick="filterTable('Résolu',this)">Résolus</button>
+            </div>
+          </div>
+          <div class="panel-body" style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Type</th><th>Quartier</th><th>Priorité</th><th>Statut</th><th>Agent</th><th>Hash</th>
+                </tr>
+              </thead>
+              <tbody id="dash-table"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3>Par catégorie</h3></div>
+          <div class="side-panel-content">
+            <div id="cat-chart"></div>
+            <div style="margin-top:16px;margin-bottom:8px">
+              <div class="kpi-label" style="margin-bottom:8px">Activité mensuelle</div>
+              <div class="chart-bars" id="monthly-bars"></div>
+              <div class="chart-labels" id="monthly-labels"></div>
+            </div>
+            <div class="perf-box">
+              <div class="perf-pct" id="perf-pct">0%</div>
+              <div class="perf-label">taux de résolution · objectif 60%</div>
+            </div>
+            <div class="blockchain-panel">
+              <div class="bc-row"><div class="bc-dot" style="background:var(--ok)"></div><span id="bc-count">0 signalements enregistrés</span></div>
+              <div class="bc-row"><div class="bc-dot" style="background:var(--green-m)"></div><span>Dernier bloc : <span id="bc-time">maintenant</span></span></div>
+              <div class="bc-row"><div class="bc-dot" style="background:var(--text3)"></div><span style="font-family:monospace;font-size:10px" id="bc-hash2">0x...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MAP VIEW ══ -->
+    <div id="view-map" class="view">
+      <div class="map-sidebar">
+        <div class="map-sidebar-header">
+          <h2>Carte publique</h2>
+          <div style="font-size:11px;color:var(--text2);margin-top:3px">Yopougon, Abidjan · <span id="map-count">0</span> signalements</div>
+        </div>
+        <div class="map-filters-row" id="map-filters">
+          <button class="mf-btn active" data-f="all" onclick="filterMap('all',this)">Tous</button>
+          <button class="mf-btn" data-f="Voirie" onclick="filterMap('Voirie',this)">Voirie</button>
+          <button class="mf-btn" data-f="Éclairage" onclick="filterMap('Éclairage',this)">Éclairage</button>
+          <button class="mf-btn" data-f="Eau" onclick="filterMap('Eau',this)">Eau</button>
+          <button class="mf-btn" data-f="École" onclick="filterMap('École',this)">École</button>
+          <button class="mf-btn" data-f="Urgent" onclick="filterMap('Urgent',this)">🔴 Urgents</button>
+        </div>
+        <div class="map-report-list" id="map-list"></div>
+      </div>
+      <div class="map-area" id="map-area">
+        <svg class="map-svg" viewBox="0 0 800 600" id="map-svg">
+          <!-- Background zones -->
+          <rect x="0" y="0" width="800" height="600" fill="#C8E6C9"/>
+          <!-- Water/lagoon area -->
+          <ellipse cx="400" cy="580" rx="500" ry="80" fill="#A5D6A7" opacity=".5"/>
+          <!-- Zone fills -->
+          <rect x="30" y="40" width="200" height="180" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <rect x="280" y="80" width="180" height="160" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <rect x="520" y="50" width="220" height="200" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <rect x="60" y="290" width="240" height="200" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <rect x="340" y="300" width="200" height="180" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <rect x="570" y="280" width="190" height="200" fill="#B2DFDB" opacity=".4" rx="8"/>
+          <!-- Main roads -->
+          <line x1="0" y1="240" x2="800" y2="240" class="road road-main"/>
+          <line x1="0" y1="400" x2="800" y2="400" class="road road-main"/>
+          <line x1="240" y1="0" x2="240" y2="600" class="road road-main"/>
+          <line x1="520" y1="0" x2="520" y2="600" class="road road-main"/>
+          <!-- Secondary roads -->
+          <line x1="0" y1="140" x2="800" y2="140" class="road road-sec"/>
+          <line x1="0" y1="500" x2="800" y2="500" class="road road-sec"/>
+          <line x1="100" y1="0" x2="100" y2="600" class="road road-sec"/>
+          <line x1="380" y1="0" x2="380" y2="600" class="road road-sec"/>
+          <line x1="670" y1="0" x2="670" y2="600" class="road road-sec"/>
+          <!-- Zone labels -->
+          <text x="50" y="75" class="map-zone-label">Niangon</text>
+          <text x="290" y="115" class="map-zone-label">Sagbé</text>
+          <text x="535" y="80" class="map-zone-label">Wassakara</text>
+          <text x="70" y="320" class="map-zone-label">Sicogi</text>
+          <text x="350" y="330" class="map-zone-label">Marché Central</text>
+          <text x="580" y="310" class="map-zone-label">Doukouré</text>
+          <text x="200" y="530" class="map-zone-label">SOGEFIHA</text>
+          <text x="480" y="530" class="map-zone-label">Selmer</text>
+          <!-- Scale -->
+          <line x1="660" y1="565" x2="740" y2="565" stroke="#0F6E56" stroke-width="2"/>
+          <text x="660" y="578" style="font-size:9px;fill:#0F6E56;font-family:DM Sans,sans-serif">0</text>
+          <text x="730" y="578" style="font-size:9px;fill:#0F6E56;font-family:DM Sans,sans-serif">500m</text>
+          <!-- Compass -->
+          <text x="755" y="30" style="font-size:16px;fill:#0F6E56;font-family:Sora,sans-serif;font-weight:600">N</text>
+          <line x1="762" y1="32" x2="762" y2="50" stroke="#0F6E56" stroke-width="1.5"/>
+          <!-- Pins layer -->
+          <g id="pins-layer"></g>
+        </svg>
+        <!-- Tooltip -->
+        <div class="pin-tooltip" id="map-tooltip"></div>
+        <!-- Legend -->
+        <div class="map-legend">
+          <div style="font-size:11px;font-weight:500;margin-bottom:8px;color:var(--text)">Légende</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Urgent</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--amber-m)"></div>En attente</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green-m)"></div>En cours</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--ok)"></div>Résolu</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- content -->
+</div><!-- shell -->
+
+<div class="toast" id="toast">✅ <span id="toast-msg"></span></div>
+
+<script>
+// ══ STATE ══
+const AGENTS = ['Koné A.','Touré M.','Diallo F.','Bamba K.','Ouattara S.'];
+const ICONS = {Éclairage:'💡',Voirie:'🛣️',Eau:'💧',École:'🏫',Caniveau:'🌊',Autre:'⚠️'};
+const STATUS_COLORS = {'Urgent':['#FAECE7','#993C1D'],'En attente':['#FAEEDA','#BA7517'],'En cours':['#E1F5EE','#1D9E75'],'Résolu':['#EAF3DE','#3B6D11']};
+const TYPE_COLORS = {Éclairage:'#EF9F27',Voirie:'#993C1D',Eau:'#1D9E75',École:'#0F6E56',Caniveau:'#178BB8',Autre:'#888'};
+const MAP_POSITIONS = [
+  {x:80,y:120},{x:310,y:100},{x:580,y:90},{x:140,y:350},{x:420,y:340},
+  {x:640,y:320},{x:200,y:450},{x:500,y:460},{x:350,y:200},{x:700,y:420}
+];
+
+let reports = [
+  {id:'S284',type:'Voirie',quartier:'Niangon',desc:'Route complètement dégradée après les pluies. Danger pour les véhicules.',priority:'Urgent',status:'Urgent',agent:'Koné A.',hash:rndHash(),mapPos:{x:80,y:120},date:'2026-04-22'},
+  {id:'S283',type:'Éclairage',quartier:'Marché Central',desc:'Lampadaire en panne depuis 3 semaines. Insécurité la nuit.',priority:'Modéré',status:'En cours',agent:'Touré M.',hash:rndHash(),mapPos:{x:420,y:340},date:'2026-04-21'},
+  {id:'S281',type:'Eau',quartier:'Sicogi',desc:'Fontaine publique hors service. Quartier sans eau depuis 5 jours.',priority:'Urgent',status:'En attente',agent:null,hash:rndHash(),mapPos:{x:140,y:350},date:'2026-04-20'},
+  {id:'S279',type:'École',quartier:'Sagbé',desc:'Toiture endommagée. Classe inutilisable pendant les pluies.',priority:'Urgent',status:'Résolu',agent:'Diallo F.',hash:rndHash(),mapPos:{x:310,y:100},date:'2026-04-18'},
+  {id:'S277',type:'Caniveau',quartier:'Doukouré',desc:'Caniveau bouché depuis 2 semaines. Risque d\'inondation.',priority:'Modéré',status:'En cours',agent:'Bamba K.',hash:rndHash(),mapPos:{x:640,y:320},date:'2026-04-17'},
+  {id:'S275',type:'Voirie',quartier:'Wassakara',desc:'Nid de poule dangereux sur la voie principale.',priority:'Modéré',status:'Résolu',agent:'Koné A.',hash:rndHash(),mapPos:{x:580,y:90},date:'2026-04-15'},
+  {id:'S273',type:'Éclairage',quartier:'Selmer',desc:'Rue entière sans éclairage public.',priority:'Faible',status:'En attente',agent:null,hash:rndHash(),mapPos:{x:500,y:460},date:'2026-04-14'},
+  {id:'S271',type:'Eau',quartier:'SOGEFIHA',desc:'Fuite d\'eau importante sur la canalisation principale.',priority:'Urgent',status:'En cours',agent:'Ouattara S.',hash:rndHash(),mapPos:{x:200,y:450},date:'2026-04-12'},
+];
+
+let nextMapIdx = 8;
+let currentFilter = 'all';
+let currentMapFilter = 'all';
+let selectedType = 'Éclairage';
+let selectedPriority = 'Modéré';
+let photoTaken = false;
+
+function rndHash(){
+  return '0x'+[...Array(12)].map(()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('')+'...';
+}
+function nextId(){
+  const nums = reports.map(r=>parseInt(r.id.slice(1)));
+  return 'S'+(Math.max(...nums)+1);
+}
+
+// ══ VIEW SWITCHING ══
+function switchView(v, btn){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(v==='dash') renderDashboard();
+  if(v==='map') renderMap();
+  if(v==='mobile') renderPhoneList();
+}
+
+// ══ PHONE ══
+function showPScreen(s){
+  document.querySelectorAll('.pscreen').forEach(p=>{
+    p.classList.remove('hidden','slide-left');
+    if(p.id!=='ps-'+s) p.classList.add(p.id<'ps-'+s?'slide-left':'hidden');
+  });
+  if(s==='home') renderPhoneList();
+}
+
+function renderPhoneList(){
+  const list = document.getElementById('p-report-list');
+  const last5 = reports.slice(-5).reverse();
+  list.innerHTML = last5.map(r=>{
+    const [bg,color] = STATUS_COLORS[r.status]||['#eee','#555'];
+    return `<div class="p-report-item">
+      <div class="p-ri-icon" style="background:${bg}">${ICONS[r.type]||'⚠️'}</div>
+      <div class="p-ri-body">
+        <h4>${r.type} — ${r.quartier}</h4>
+        <p>#${r.id} · ${r.date}</p>
+      </div>
+      <span class="p-pill" style="background:${bg};color:${color}">${r.status}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('ph-total').textContent = reports.length;
+  document.getElementById('ph-inprogress').textContent = reports.filter(r=>r.status==='En cours').length;
+  document.getElementById('ph-resolved').textContent = reports.filter(r=>r.status==='Résolu').length;
+}
+
+function selectType(el){
+  document.querySelectorAll('.p-type-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedType = el.dataset.type;
+}
+function selectPri(el,cls){
+  document.querySelectorAll('.p-pri-btn').forEach(b=>b.className='p-pri-btn');
+  el.classList.add('selected-'+cls);
+  selectedPriority = el.dataset.pri;
+}
+function simulatePhoto(){
+  photoTaken = !photoTaken;
+  const z = document.getElementById('photo-zone');
+  const t = document.getElementById('photo-text');
+  z.classList.toggle('has-photo', photoTaken);
+  t.textContent = photoTaken ? '✅ Photo ajoutée (simulé)' : 'Prendre une photo';
+}
+
+function submitReport(){
+  const desc = document.getElementById('form-desc').value.trim();
+  const quartier = document.getElementById('form-quartier').value;
+  if(!desc){document.getElementById('form-desc').focus();showToast('Veuillez ajouter une description');return;}
+  const id = nextId();
+  const hash = rndHash();
+  const mapPos = MAP_POSITIONS[nextMapIdx % MAP_POSITIONS.length];
+  nextMapIdx++;
+  const statusMap = {Urgent:'Urgent',Modéré:'En attente',Faible:'En attente'};
+  const r = {
+    id, type:selectedType, quartier, desc, priority:selectedPriority,
+    status: statusMap[selectedPriority]||'En attente',
+    agent: selectedPriority==='Urgent' ? AGENTS[Math.floor(Math.random()*AGENTS.length)] : null,
+    hash, mapPos, date: new Date().toISOString().slice(0,10)
+  };
+  reports.push(r);
+  // update block count
+  document.getElementById('block-count').textContent = parseInt(document.getElementById('block-count').textContent)+1;
+  document.getElementById('sidebar-hash').textContent = hash;
+  updateBadge();
+  document.getElementById('success-hash').textContent = hash;
+  document.getElementById('success-ref').textContent = '#'+id;
+  showPScreen('success');
+  showToast('Signalement #'+id+' enregistré sur blockchain !');
+  // reset form
+  photoTaken = false;
+  document.getElementById('photo-zone').classList.remove('has-photo');
+  document.getElementById('photo-text').textContent = 'Prendre une photo';
+  document.getElementById('form-desc').value = '';
+}
+
+// ══ DASHBOARD ══
+function renderDashboard(){
+  const total = reports.length;
+  const urgent = reports.filter(r=>r.status==='Urgent'||r.status==='En attente').length;
+  const resolved = reports.filter(r=>r.status==='Résolu').length;
+  const rate = total ? Math.round(resolved/total*100) : 0;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-total-d').textContent = '+'+reports.slice(-3).length+' derniers ajouts';
+  document.getElementById('kpi-pending').textContent = urgent;
+  document.getElementById('kpi-pending-d').textContent = Math.round(urgent/total*100)+'% du total';
+  document.getElementById('kpi-pending-bar').style.width = (urgent/total*100)+'%';
+  document.getElementById('kpi-resolved').textContent = resolved;
+  document.getElementById('kpi-resolved-d').textContent = 'objectif: '+Math.round(total*.6);
+  document.getElementById('kpi-resolved-bar').style.width = (resolved/total*100)+'%';
+  document.getElementById('kpi-rate').textContent = rate+'%';
+  document.getElementById('kpi-rate-d').textContent = rate>=60 ? '✅ Objectif atteint' : '⚠ Objectif: 60%';
+  document.getElementById('kpi-rate-bar').style.width = rate+'%';
+  document.getElementById('perf-pct').textContent = rate+'%';
+  document.getElementById('bc-count').textContent = total+' signalements enregistrés';
+  document.getElementById('bc-hash2').textContent = reports[reports.length-1].hash;
+  updateBcTime();
+  renderTable(currentFilter);
+  renderCatChart();
+  renderMonthly();
+  updateBadge();
+}
+
+function renderTable(filter){
+  currentFilter = filter;
+  const rows = filter==='all' ? reports : reports.filter(r=>r.status===filter);
+  const tbody = document.getElementById('dash-table');
+  tbody.innerHTML = rows.slice().reverse().map(r=>{
+    const [bg,color] = STATUS_COLORS[r.status]||['#eee','#555'];
+    const av = r.agent ? r.agent.split(' ').map(w=>w[0]).join('') : '—';
+    return `<tr>
+      <td class="td-id">#${r.id}</td>
+      <td><div class="td-type"><div class="type-dot" style="background:${TYPE_COLORS[r.type]||'#888'}"></div>${ICONS[r.type]||'⚠️'} ${r.type}</div></td>
+      <td>${r.quartier}</td>
+      <td><span class="p-pill" style="background:${r.priority==='Urgent'?'#FAECE7':r.priority==='Modéré'?'#FAEEDA':'#EAF3DE'};color:${r.priority==='Urgent'?'#993C1D':r.priority==='Modéré'?'#BA7517':'#3B6D11'}">${r.priority}</span></td>
+      <td><select class="status-select" onchange="changeStatus('${r.id}',this.value)" style="background:${bg};color:${color};border-color:${color}40">
+        ${['Urgent','En attente','En cours','Résolu'].map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}
+      </select></td>
+      <td><div class="td-agent">${r.agent?`<div class="agent-av">${av}</div> ${r.agent}`:'<span style="color:var(--text3)">Non assigné</span>'}</div></td>
+      <td class="td-hash">${r.hash.slice(0,16)}…</td>
+    </tr>`;
+  }).join('');
+}
+
+function changeStatus(id, newStatus){
+  const r = reports.find(r=>r.id===id);
+  if(r){
+    r.status = newStatus;
+    if(newStatus!=='En attente'&&newStatus!=='Urgent'&&!r.agent) r.agent = AGENTS[Math.floor(Math.random()*AGENTS.length)];
+    renderDashboard();
+    renderMap();
+    renderPhoneList();
+    showToast('Statut de #'+id+' mis à jour → '+newStatus);
+  }
+}
+
+function filterTable(f, btn){
+  document.querySelectorAll('.ftab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(f);
+}
+
+function renderCatChart(){
+  const cats = {};
+  reports.forEach(r=>{cats[r.type]=(cats[r.type]||0)+1});
+  const max = Math.max(...Object.values(cats));
+  const el = document.getElementById('cat-chart');
+  el.innerHTML = Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="cat-row">
+      <span class="cat-name">${ICONS[k]} ${k}</span>
+      <div class="cat-track"><div class="cat-fill" style="width:${v/max*100}%;background:${TYPE_COLORS[k]||'#888'}"></div></div>
+      <span class="cat-count">${v}</span>
+    </div>`).join('');
+}
+
+function renderMonthly(){
+  const months = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const vals = [12,18,9,22,31,19,14,11,23,28,16,reports.length];
+  const mx = Math.max(...vals);
+  document.getElementById('monthly-bars').innerHTML = vals.map((v,i)=>`
+    <div class="cbar" style="height:${v/mx*100}%;background:${i===11?'var(--amber-m)':'var(--green-m)'};opacity:${i===11?1:.7}" data-val="${v}"></div>`).join('');
+  document.getElementById('monthly-labels').innerHTML = months.map(m=>`<span>${m}</span>`).join('');
+}
+
+let bcInterval;
+function updateBcTime(){
+  clearInterval(bcInterval);
+  let secs = 0;
+  const el = document.getElementById('bc-time');
+  if(el) el.textContent = 'maintenant';
+  bcInterval = setInterval(()=>{secs++;if(el)el.textContent='il y a '+secs+' s';},1000);
+}
+
+function updateBadge(){
+  const urgent = reports.filter(r=>r.status==='Urgent').length;
+  const badge = document.getElementById('badge-count');
+  badge.textContent = urgent;
+  badge.style.display = urgent>0 ? '' : 'none';
+}
+
+function exportCSV(){
+  const header = 'ID,Type,Quartier,Priorité,Statut,Agent,Date,Hash\n';
+  const rows = reports.map(r=>`${r.id},${r.type},${r.quartier},${r.priority},${r.status},${r.agent||''},${r.date},${r.hash}`).join('\n');
+  const blob = new Blob([header+rows],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='sentinelleci_signalements.csv'; a.click();
+  showToast('Export CSV téléchargé !');
+}
+
+// ══ MAP ══
+function renderMap(){
+  document.getElementById('map-count').textContent = reports.length;
+  renderMapPins();
+  renderMapList();
+}
+
+function renderMapPins(){
+  const layer = document.getElementById('pins-layer');
+  const filtered = currentMapFilter==='all' ? reports :
+    currentMapFilter==='Urgent' ? reports.filter(r=>r.status==='Urgent') :
+    reports.filter(r=>r.type===currentMapFilter);
+  layer.innerHTML = filtered.map(r=>{
+    const color = r.status==='Urgent'?'#993C1D':r.status==='En attente'?'#EF9F27':r.status==='En cours'?'#1D9E75':'#3B6D11';
+    const {x,y} = r.mapPos;
+    return `<g class="map-pin" onclick="selectMapReport('${r.id}')" transform="translate(${x},${y})">
+      <circle r="14" fill="${color}" opacity=".2"/>
+      <circle r="9" fill="${color}" stroke="white" stroke-width="2"/>
+      <text x="0" y="4" text-anchor="middle" font-size="10" fill="white" font-family="DM Sans,sans-serif" font-weight="600">${ICONS[r.type]||'!'}</text>
+    </g>`;
+  }).join('');
+}
+
+function selectMapReport(id){
+  const r = reports.find(r=>r.id===id);
+  if(!r) return;
+  document.querySelectorAll('.map-ri').forEach(el=>el.classList.remove('selected'));
+  const ri = document.querySelector(`.map-ri[data-id="${id}"]`);
+  if(ri){ri.classList.add('selected');ri.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  const {x,y} = r.mapPos;
+  const svg = document.getElementById('map-svg');
+  const rect = svg.getBoundingClientRect();
+  const tt = document.getElementById('map-tooltip');
+  const scaleX = rect.width/800, scaleY = rect.height/600;
+  const [bg,color] = STATUS_COLORS[r.status]||['#eee','#555'];
+  tt.innerHTML = `<div style="font-weight:500;margin-bottom:4px">${ICONS[r.type]} ${r.type} — ${r.quartier}</div>
+    <div style="color:var(--text2);font-size:10px;margin-bottom:4px">${r.desc.slice(0,60)}...</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="background:${bg};color:${color};padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500">${r.status}</span>
+      <span style="font-size:10px;color:var(--text3)">#${r.id}</span>
+    </div>`;
+  tt.style.left = Math.min(x*scaleX+20, rect.width-200)+'px';
+  tt.style.top = Math.max(y*scaleY-80, 10)+'px';
+  tt.classList.add('visible');
+  setTimeout(()=>tt.classList.remove('visible'),3000);
+}
+
+function renderMapList(){
+  const filtered = currentMapFilter==='all' ? reports :
+    currentMapFilter==='Urgent' ? reports.filter(r=>r.status==='Urgent') :
+    reports.filter(r=>r.type===currentMapFilter);
+  const el = document.getElementById('map-list');
+  el.innerHTML = filtered.slice().reverse().map(r=>{
+    const [bg,color] = STATUS_COLORS[r.status]||['#eee','#555'];
+    return `<div class="map-ri" data-id="${r.id}" onclick="selectMapReport('${r.id}')">
+      <div class="map-ri-head">
+        <span class="map-ri-title">${ICONS[r.type]} ${r.type}</span>
+        <span class="p-pill" style="background:${bg};color:${color}">${r.status}</span>
+      </div>
+      <div class="map-ri-loc">📍 ${r.quartier} · #${r.id}</div>
+    </div>`;
+  }).join('') || '<div class="empty">Aucun signalement pour ce filtre</div>';
+}
+
+function filterMap(f, btn){
+  currentMapFilter = f;
+  document.querySelectorAll('.mf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMapPins();
+  renderMapList();
+}
+
+// ══ TOAST ══
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ══ INIT ══
+renderPhoneList();
+updateBadge();
+// Animate block hash
+setInterval(()=>{
+  const h = rndHash();
+  const el = document.getElementById('sidebar-hash');
+  if(el) el.textContent = h;
+}, 8000);
+</script>
+</body>
+</html>
